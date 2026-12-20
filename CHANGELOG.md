@@ -7,8 +7,20 @@ release may change entities or behaviour.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-20
+
+### Fixed
+
+- Mira Bluetooth and Grundfos Bluetooth can now be installed together again. Both use the
+  `ble-bond` library, and Grundfos 0.5.0b4 needs ble-bond 1.2.0 while Mira asked for exactly
+  1.1.0. Home Assistant can only install one of them, so whichever it installed last broke
+  the other ("cannot import name 'Verdict' from 'ble_bond'"). Mira now accepts any ble-bond
+  from 1.2 up to, but not including, 2.0, so the next 1.x release won't break either one.
+
 ### Changed
 
+- Tooling updates from Dependabot (ruff, habluetooth, the setup-uv and hassfest actions). No
+  change to the integration itself.
 - The integration is now in the default HACS listing, so you can find it by searching for
   "Mira Bluetooth" in the Marketplace instead of adding it by link. The README says so and
   has a HACS Default badge.
