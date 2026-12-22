@@ -305,9 +305,10 @@ async def test_the_window_closing_after_the_removal_says_the_old_key_is_gone(
     result = await _choose_to_forget(hass, await _fail_with_an_old_key(hass, valve))
     valve.connect_error = _refused()
     with patch(
-        "custom_components.mira_ble.config_flow.remove_bluez_bond", AsyncMock(return_value=False)
-    ):
+        "custom_components.mira_ble.config_flow.remove_bluez_bond", AsyncMock(return_value=True)
+    ) as remove:
         result = await _run_pairing(hass, result["flow_id"])
+    remove.assert_not_awaited()  # a local adapter's own pairing is not part of this
     assert valve.unpairs == 1
     assert result["errors"] == {"base": "not_in_pairing_mode"}
     assert "has forgotten its old pairing" in result["description_placeholders"]["forgotten"]

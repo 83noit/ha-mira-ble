@@ -20,6 +20,8 @@ release may change entities or behaviour.
 
 - When a proxy can't encrypt the connection with the key it has, the pairing screen says that,
   instead of a general "could not connect".
+- When the valve refuses a proxy, a Bluetooth adapter on the Home Assistant machine keeps its own
+  pairing. It used to be removed as well, even though it might have been fine.
 - Needs `mira-ble` 0.1.2 and `ble-bond` 1.3 or later (still below 2).
 
 ## [0.1.4] - 2026-12-20

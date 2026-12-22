@@ -550,10 +550,15 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
         """Connect (which pairs), then read the state, identity, outlets and presets.
 
         The existing bond is tried first. Only if the valve refuses it does a local adapter
-        forget it, and then the connection is tried once more.
+        forget it, and then the connection is tried once more. A refusal through a proxy says
+        nothing about a local adapter's bond, so that one is kept.
         """
         outcome = await self._async_attempt(address)
-        if outcome.error == "not_in_pairing_mode" and await self._async_forget_local_bonds(address):
+        if (
+            outcome.error == "not_in_pairing_mode"
+            and outcome.stale_proxy is None
+            and await self._async_forget_local_bonds(address)
+        ):
             outcome = await self._async_attempt(address)
         return outcome
 

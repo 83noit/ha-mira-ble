@@ -156,6 +156,7 @@ async def test_a_refused_bond_is_removed_from_local_adapters_and_pairing_retried
     hass: HomeAssistant, setup_entry: MockConfigEntry, valve: FakeValve
 ) -> None:
     result = await setup_entry.start_reauth_flow(hass)
+    valve.source = "hci0"  # refused through a local adapter
     attempts: list[int] = []
     connect = FakeValve.connect
 
@@ -182,10 +183,11 @@ async def test_a_refusal_with_no_local_bond_to_remove_is_reported_without_a_retr
     result = await setup_entry.start_reauth_flow(hass)
     valve.connect_error = PairingRequired("Pairing failed due to error: 82", 82)
     connects = valve.connects
-    with patch(REMOVE, AsyncMock(return_value=False)):
+    with patch(REMOVE, AsyncMock(return_value=True)) as remove:
         result = await _run_pairing(hass, result["flow_id"])
     assert result["errors"] == {"base": "not_in_pairing_mode"}
     assert valve.connects == connects + 1
+    remove.assert_not_awaited()  # it says nothing about a local adapter's own bond
 
 
 # --- never shrinking on a failed re-read ------------------------------------------------------
