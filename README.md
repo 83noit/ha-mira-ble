@@ -15,15 +15,17 @@ You get a switch per outlet, the target temperature and flow, a button for each 
 in the valve, a Stop button, and sensors for the water temperature, the flow, the last shower
 and how much water you've used.
 
-Mira Activate and current Mira Mode valves speak the same language and should work too, but
-nobody has tried this integration on one yet. See [Which valves](#which-valves).
+It also works on a **Mira Activate**, according to its first user. Current Mira Mode valves
+speak the same language and should work too, but nobody has tried this integration on one yet.
+See [Which valves](#which-valves).
 
 It's built on the [mira-ble](https://github.com/83noit/mira-ble) library, which
 [credits](https://github.com/83noit/mira-ble#acknowledgements) the projects it learned from.
 
-> **Status: early days.** It runs in one Home Assistant, on one Mira Platinum, through an
-> ESPHome proxy: pairing, readings, presets, outlets and Stop all work there. Anything else
-> (other valves, a local Bluetooth adapter) has only been tried against a simulated valve. See
+> **Status: early days.** It runs on one Mira Platinum, through an ESPHome proxy: pairing,
+> readings, presets, outlets and Stop all work there. One user reports the same on a Mira
+> Activate, except that starting a preset hasn't been confirmed. Anything else (a Mira Mode, a
+> local Bluetooth adapter) has only been tried against a simulated valve. See
 > [What has been verified](#what-has-been-verified).
 
 > **This turns real hot water on and off.** Home Assistant is not a safety system. Read
@@ -37,17 +39,20 @@ trademarks.
 | Valve | Status |
 | --- | --- |
 | Mira Platinum | Written for it, and running on one through an ESPHome proxy |
-| Mira Activate, current Mira Mode | **Should work, not tried yet.** The code is tested against replies that other projects recorded from these valves |
+| Mira Activate | Works for one user, on a dual outlet valve through an ESPHome proxy ([issue #7](https://github.com/83noit/ha-mira-ble/issues/7)). Starting a preset hasn't been confirmed yet |
+| Current Mira Mode | **Should work, not tried yet.** The code is tested against replies that other projects recorded from these valves |
 | Older Mira Mode (service `bccb0001-…`) | Not supported: it speaks a different language |
 
-**Got an Activate or a Mode?** This integration should work on it, but nobody has tried yet,
-so you'd be the first. If you'd like to help, please
+**Got a Mode?** This integration should work on it, but nobody has tried yet, so you'd be the
+first. If you'd like to help, please
 [open an issue](https://github.com/83noit/ha-mira-ble/issues) before you start: begin with
 pairing and the readings (no water), stay near the shower, and attach the diagnostics
 download. If you'd rather have something already in daily use on your valve,
-[Mira-Activate-HA](https://github.com/jonwilliams84/Mira-Activate-HA) (Activate) and
-[ha-mira-mode](https://github.com/HaydenGriffin/ha-mira-mode) (Mode) are built specifically
-for them.
+[ha-mira-mode](https://github.com/HaydenGriffin/ha-mira-mode) is built specifically for it.
+
+**Got an Activate?** Reports are welcome too, especially on whether the preset buttons start the
+water. [Mira-Activate-HA](https://github.com/jonwilliams84/Mira-Activate-HA) is an alternative
+built specifically for it.
 
 ## What you need
 
@@ -338,7 +343,8 @@ the next question. That's why a slow valve shows up as a reconnect, not as a wro
 | This integration on a Mira Platinum through an ESPHome proxy (AtomS3) | Running in one Home Assistant: pairing, the pairing surviving restarts of the proxy and of Home Assistant, idle readings, presets in both steps, outlets on and off, Stop. A real shower was followed reading by reading. Stop on a running valve and `mira_ble.run_preset` were tried on an earlier version that kept the connection open, and on this one only with the valve idle (Stop answered in about 2.4 s). The proxy lost the pairing once: see [Known issues](#known-issues) |
 | Starting outlets directly on a Mira Platinum | Works on one valve, through the library. The Mira app doesn't do this: it controls the Platinum through the cloud |
 | A local Bluetooth adapter (BlueZ) | **Not tried yet** (the pairing code is shared with another integration where it works) |
-| Activate and Mode valves | **Not tried yet** with this integration; the code is tested against their recordings. See [Which valves](#which-valves) |
+| This integration on a Mira Activate through an ESPHome proxy | Reported by one user (dual outlet valve, ESPHome 2026.12.0): discovery, pairing, readings, both outlet switches, temperature and flow, `mira_ble.start` and Stop work, and the presets are listed. Starting a preset is **not confirmed yet** ([issue #7](https://github.com/83noit/ha-mira-ble/issues/7)) |
+| Mode valves | **Not tried yet** with this integration; the code is tested against their recordings. See [Which valves](#which-valves) |
 
 ## Known issues
 
