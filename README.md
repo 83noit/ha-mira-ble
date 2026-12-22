@@ -120,8 +120,8 @@ skip step 3.
 
 Later on, *Reconfigure* (in the integration's menu) pairs again and re-reads the outlets and
 presets. Use it after moving or replacing the adapter, or after changing presets in the Mira
-app. It tries the existing pairing first and only removes it if the valve refuses it, so
-running it by mistake does no harm.
+app. It tries the existing pairing first. A local adapter's is only removed if the valve
+refuses it, and a proxy's only if you ask for that, so running it by mistake does no harm.
 
 ## What you get
 
@@ -380,32 +380,32 @@ If Home Assistant asks you to pair again within an hour of pairing, the message 
 ### Pairing fails even though the valve is in pairing mode
 
 **Why.** With the setting above, the proxy never throws a pairing away on its own. If the
-valve forgets its half (after a reset, or if it's replaced), the proxy keeps offering the
-old key, the valve keeps saying no, and pairing through that proxy fails every time. Rare,
-but it won't fix itself.
+valve forgets its half (after a reset, or if it's replaced), the proxy keeps trying the old
+key, and pairing through that proxy fails every time. Rare, but it won't fix itself.
 
-**What to do**, either:
+**What to do.** Tell the proxy to forget:
 
-- **Let the proxy drop a key the valve says it doesn't have.** Add this under the first
-  setting:
+1. Start pairing as usual: *Reconfigure* if the valve is already set up, or add it if it isn't.
+2. When it fails, tick **Make … forget its old pairing with the valve, then pair again**. The
+   box only shows up when the failure came through a proxy and could be down to an old key.
+3. The next screen explains what's about to happen. Put the valve in pairing mode *again* (it
+   only lasts about 30 seconds) and select **Submit** straight away.
 
-  ```yaml
-  CONFIG_BT_BLE_SMP_UNBOND_ON_KEY_MISSING: "y"
-  ```
+Only this valve's pairing is removed; anything else paired with the proxy stays paired. Home
+Assistant never does this by itself, because a pairing that still worked would be gone too.
 
-  When the valve answers "I don't have that key", the proxy forgets its copy and pairing
-  works straight away; a connection that just drops still keeps the pairing. The catch,
-  according to Espressif: a device in Bluetooth range pretending to be the valve could send
-  the same answer, make the proxy forget the pairing, and then pair with it using weaker
-  security. That's why it's off by default. Nobody has checked yet that a reset Mira valve
-  actually sends that answer.
-- **Or clear the old key once.** Rebuild the proxy without
-  `CONFIG_BT_BLE_SMP_REMOVE_BOND_ON_PAIR_FAIL_AS_CENTRAL`, pair the valve (the first failed
-  try wipes only the valve's old key, so try again if the first one fails), then rebuild with
-  the setting back in. Anything else paired with the proxy keeps its pairing.
+If several adapters or proxies can connect to the valve, you'll be asked to switch the others
+off first. Home Assistant picks which one to go through, and the wrong one could end up
+forgetting. Changed your mind? Untick the box on that screen, and it just tries pairing again.
 
-A Bluetooth adapter on the Home Assistant machine needs neither: the pairing screen makes it
-forget the old key by itself.
+This is new, and nobody has tried it on a real reset valve yet. **If it doesn't work**, you can
+still clear the old key by hand: rebuild the proxy without
+`CONFIG_BT_BLE_SMP_REMOVE_BOND_ON_PAIR_FAIL_AS_CENTRAL`, pair the valve (the first failed try
+wipes only the valve's old key, so try again if the first one fails), then rebuild with the
+setting back in. And please [open an issue](https://github.com/83noit/ha-mira-ble/issues).
+
+A Bluetooth adapter on the Home Assistant machine needs none of this: the pairing screen makes
+it forget the old key by itself, once the valve has refused it.
 
 ## Known limitations
 
@@ -429,7 +429,8 @@ forget the old key by itself.
 
 | What you see | Likely cause and fix |
 | --- | --- |
-| *The valve refused to pair* | It wasn't in pairing mode, or the window closed. Put it back in pairing mode and press Submit promptly. If it keeps failing through an ESPHome proxy while the valve really is in pairing mode, the proxy may have an old key: see [Known issues](#known-issues). |
+| *The valve refused to pair* | It wasn't in pairing mode, or the window closed. Put it back in pairing mode and press Submit promptly. If it keeps failing through an ESPHome proxy while the valve really is in pairing mode, tick the box that makes the proxy forget its old pairing: see [Known issues](#pairing-fails-even-though-the-valve-is-in-pairing-mode). |
+| *… has a key for this valve, but couldn't encrypt the connection* | Try once more, in case the connection just dropped. If the valve was reset or replaced, tick the box that makes the proxy forget its old pairing: see [Known issues](#pairing-fails-even-though-the-valve-is-in-pairing-mode). |
 | *The link … could not be encrypted* | The proxy has no pairing with the valve, or its pairing store is stuck. Restart the proxy, then pair with the valve in pairing mode. |
 | *Could not connect* while setting up, or GATT errors 133 or 62 in the log | Something else may be connected to the valve, usually the Mira app. Close it everywhere and try again. |
 | Pairing fails with *error 129* | That proxy can't pair. Use one that can, or a local adapter. |
