@@ -7,6 +7,21 @@ release may change entities or behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- If the valve was reset or replaced, an ESPHome proxy can be left holding an old key, and
+  pairing through it then fails every time. The *Pairing failed* screen now offers to make that
+  proxy forget its old pairing and pair again, so you shouldn't need to rebuild the proxy's
+  firmware any more. It's a box you tick, with an explanation before anything is removed. It
+  never happens by itself, and only goes ahead when that proxy is the only one that can reach
+  the valve, so the wrong one doesn't lose its pairing. Not tried on a real valve yet.
+
+### Changed
+
+- When a proxy can't encrypt the connection with the key it has, the pairing screen says that,
+  instead of a general "could not connect".
+- Needs `mira-ble` 0.1.2 and `ble-bond` 1.3 or later (still below 2).
+
 ## [0.1.4] - 2026-12-20
 
 ### Fixed

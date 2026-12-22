@@ -63,6 +63,13 @@ stops waiting to start the preset proper."""
 STOP_ATTEMPTS: Final = 3
 """Times a stop is tried, each on a fresh connection, before it is reported as failed."""
 
+ENCRYPTION_FAILED: Final = 97
+"""ESP-IDF's reason when a proxy could not encrypt with the key it has stored.
+
+A proxy that holds a key uses it instead of asking to pair, so a key the valve has lost should
+fail with this rather than the refusal (82), pairing mode or not. From ESP-IDF's source, not
+seen on a valve; a link that drops at the wrong moment may give it too, so it is a reason to
+offer to clear the key, never to do it."""
 MAX_PAIRING_REFUSALS: Final = 3
 """Consecutive polls refused outright, through the bonded adapter, before re-pairing is asked."""
 BOND_GRACE: Final = 3600

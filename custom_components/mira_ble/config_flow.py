@@ -11,8 +11,11 @@ across a power cut. A known valve that turns up at a new address is offered for 
 (its bond does not follow the address), and its entry moves only once the serial number has
 been read over the bonded link; an advertisement alone never repoints an entry.
 
-Nothing is destroyed on suspicion. The existing bond is tried first and removed only after
-the valve refuses it, and a re-read that hit errors keeps the stored outlets and presets.
+Nothing is destroyed on suspicion. The existing bond is tried first, and a re-read that hit
+errors keeps the stored outlets and presets. A local adapter's bond is removed only after the
+valve refuses it. A proxy's is removed only when the user picks that after a failure and
+confirms it in the ``forget_proxy`` step, which also asks for pairing mode afresh: the valve's
+pairing window lasts about 30 seconds, and reading the choice uses it up.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import logging
 from typing import Any
 
 from homeassistant.components import bluetooth
-from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.components.bluetooth import BaseHaRemoteScanner, BluetoothServiceInfoBleak
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     ConfigEntry,
@@ -44,6 +47,7 @@ from mira_ble import (
     BleTransport,
     Capabilities,
     Identity,
+    MiraConnectionError,
     MiraError,
     MiraValve,
     PairingRequired,
@@ -62,15 +66,21 @@ from .const import (
     CONF_SERIAL_NUMBER,
     CONF_VALVE_NAME,
     DOMAIN,
+    ENCRYPTION_FAILED,
     PAIR_TIMEOUT,
 )
 from .coordinator import OutletInfo
 
 _LOGGER = logging.getLogger(__name__)
 
+FIELD_FORGET_PROXY = "forget_proxy"
+
 MOVED_NOTE = (
     "This valve is already set up, at another Bluetooth address: it has probably been "
     "power-cycled. Pairing it again moves its existing entry here.\n\n"
+)
+FORGOTTEN_NOTE = (
+    "{proxy} has forgotten its old pairing with the valve, but the new pairing didn't finish.\n\n"
 )
 
 
@@ -83,6 +93,10 @@ class PairOutcome:
     data: dict[str, Any] = field(default_factory=dict)
     title: str | None = None
     serial_number: str | None = None
+    stale_proxy: str | None = None
+    """The proxy that may hold an old key, when the failure came through one."""
+    settled: bool = False
+    """True when asking that proxy to forget again would be pointless: it did, or it can't."""
 
 
 def _is_mira(service_info: BluetoothServiceInfoBleak) -> bool:
@@ -111,6 +125,22 @@ def _likely_path(hass: HomeAssistant, address: str) -> str:
         return "unknown"
     best = max(devices, key=lambda device: device.advertisement.rssi or -127)
     return str(best.scanner.source)
+
+
+def _proxy_source(hass: HomeAssistant, source: str | None) -> str | None:
+    """Return ``source`` if it is a proxy, None for a local adapter or an unknown path."""
+    if source is None:
+        return None
+    scanner = bluetooth.async_scanner_by_source(hass, source)
+    return source if isinstance(scanner, BaseHaRemoteScanner) else None
+
+
+def _scanner_name(hass: HomeAssistant, source: str | None) -> str:
+    """Return the name Home Assistant shows for an adapter or proxy."""
+    if source is None:
+        return "an unknown adapter"
+    scanner = bluetooth.async_scanner_by_source(hass, source)
+    return scanner.name if scanner is not None else source
 
 
 def entry_data(
@@ -178,6 +208,13 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
         self._entry: ConfigEntry | None = None
         self._moved = False
         """True when discovery found a valve already set up, at another address."""
+        self._stale_proxy: str | None = None
+        """The proxy the user can choose to clear, after a failure through it."""
+        self._old_key_proxy: str | None = None
+        """A proxy that could not encrypt with its key. It stays the one on offer until that is
+        settled, since a retry may well go through another adapter."""
+        self._forget_first = False
+        """True once the user has confirmed that: the next pairing task starts with it."""
 
     # -- discovery -----------------------------------------------------------------------------
 
@@ -285,8 +322,10 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
         """Connect, pair and read the valve, as a progress step."""
         assert self._address is not None
         if self._pair_task is None:
+            forget = self._stale_proxy if self._forget_first else None
+            self._forget_first = False
             self._pair_task = self.hass.async_create_task(
-                self._async_pair(self._address), eager_start=False
+                self._async_pair(self._address, forget), eager_start=False
             )
         if not self._pair_task.done():
             return self.async_show_progress(
@@ -306,10 +345,22 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._outcome is not None
         outcome = self._outcome
         if outcome.error is not None:
+            if outcome.settled:
+                self._old_key_proxy = None
+            if outcome.error == "old_key":
+                self._old_key_proxy = outcome.stale_proxy
+            self._stale_proxy = self._old_key_proxy or outcome.stale_proxy
+            offer = {probatio.Optional(FIELD_FORGET_PROXY, default=False): bool}
             return self.async_show_form(
                 step_id="pair_failed",
+                data_schema=probatio.Schema(offer if self._stale_proxy else {}),
                 errors={"base": outcome.error},
-                description_placeholders={"name": self._name or "", **outcome.placeholders},
+                description_placeholders={
+                    "name": self._name or "",
+                    "proxy": _scanner_name(self.hass, self._stale_proxy),
+                    "forgotten": "",
+                    **outcome.placeholders,
+                },
             )
         if self._entry is not None:
             if outcome.serial_number and self._entry.unique_id not in (
@@ -338,17 +389,65 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_pair_failed(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Run the pairing step again at the user's request."""
+        """Run the pairing step again, or go on to clear the proxy's old key if asked to."""
+        if self._stale_proxy and user_input and user_input.get(FIELD_FORGET_PROXY):
+            return await self.async_step_forget_proxy()
         return await self.async_step_pair()
 
-    async def _async_pair(self, address: str) -> PairOutcome:
-        """Run the pairing task with polling held off; it reports through the outcome."""
+    async def async_step_forget_proxy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Say what will be removed and ask for pairing mode again, then do it.
+
+        Home Assistant picks the path of every connection and marks down one that has just
+        failed, so with a second adapter in range the wrong one would often be cleared. This
+        goes ahead only when the proxy is the only way to the valve. Unticking the box goes
+        back to plain pairing.
+        """
+        assert self._address is not None
+        assert self._stale_proxy is not None
+        if user_input is not None and not user_input[FIELD_FORGET_PROXY]:
+            return await self.async_step_pair()
+        errors: dict[str, str] = {}
+        paths = {
+            found.scanner.source
+            for found in bluetooth.async_scanner_devices_by_address(
+                self.hass, self._address, connectable=True
+            )
+        }
+        if self._stale_proxy not in paths:
+            errors["base"] = "proxy_out_of_range"
+        elif len(paths) > 1:
+            errors["base"] = "other_adapters_in_range"
+        elif user_input is not None:
+            self._forget_first = True
+            return await self.async_step_pair()
+        return self.async_show_form(
+            step_id="forget_proxy",
+            data_schema=probatio.Schema(
+                {probatio.Optional(FIELD_FORGET_PROXY, default=True): bool}
+            ),
+            errors=errors,
+            description_placeholders={
+                "name": self._name or self._address,
+                "proxy": _scanner_name(self.hass, self._stale_proxy),
+                "connectable": ", ".join(_connectable_scanners(self.hass, self._address)) or "none",
+            },
+        )
+
+    async def _async_pair(self, address: str, forget: str | None) -> PairOutcome:
+        """Run the pairing task with polling held off; it reports through the outcome.
+
+        ``forget`` is the proxy the user chose to clear first, if any.
+        """
         coordinator = None
         if self._entry is not None and self._entry.state is ConfigEntryState.LOADED:
             coordinator = self._entry.runtime_data
             coordinator.pause_polling()
             await coordinator.async_release_for_pairing()
         try:
+            if forget is not None:
+                return await self._async_forget_and_pair(address, forget)
             return await self._async_connect_and_read(address)
         except Exception:
             _LOGGER.exception("Unexpected error while pairing with %s", address)
@@ -362,7 +461,8 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
 
         Called only after the valve has refused the bond: BlueZ would otherwise go on
         presenting keys the valve no longer accepts and never pair afresh. Proxies are left
-        alone: unpairing a proxy on suspicion can strand a valve that was working.
+        alone here: unpairing one on suspicion can strand a valve that was working, so that
+        waits for the user to choose it (``async_step_forget_proxy``).
         """
         removed = False
         for scanner_device in bluetooth.async_scanner_devices_by_address(
@@ -370,6 +470,81 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
         ):
             removed |= await remove_bluez_bond(scanner_device.ble_device)
         return removed
+
+    async def _async_forget_and_pair(self, address: str, proxy: str) -> PairOutcome:
+        """Make ``proxy`` forget its bond, as the user asked, then pair while the window is open.
+
+        The step before made sure no other adapter was in range. One may still turn up and
+        answer: it has then lost its own bond and ``proxy`` still has the old one. That is
+        reported as it is, and pairing is not tried.
+        """
+        name = _scanner_name(self.hass, proxy)
+        device = next(
+            (
+                found.ble_device
+                for found in bluetooth.async_scanner_devices_by_address(
+                    self.hass, address, connectable=True
+                )
+                if found.scanner.source == proxy
+            ),
+            None,
+        )
+        if device is None:
+            return PairOutcome(
+                error="proxy_out_of_range", placeholders={"source": name}, stale_proxy=proxy
+            )
+        transport = BleTransport(device, name=self._name)
+        try:
+            removed = await transport.unpair()
+        except MiraError as err:
+            _LOGGER.debug("Unpairing failed via %s: %s", transport.source, err)
+            reason = f"{type(err).__name__}: {err}"
+            if transport.source not in (None, proxy):
+                return PairOutcome(
+                    error="forget_failed_elsewhere",
+                    placeholders={
+                        "source": name,
+                        "other": _scanner_name(self.hass, transport.source),
+                        "reason": reason,
+                    },
+                    stale_proxy=proxy,
+                )
+            return PairOutcome(
+                error="forget_failed",
+                placeholders={"source": name, "reason": reason},
+                stale_proxy=proxy,
+            )
+        used = transport.source
+        if not removed:
+            elsewhere = used not in (None, proxy)
+            return PairOutcome(
+                error="forget_unsupported",
+                placeholders={"source": _scanner_name(self.hass, used or proxy)},
+                stale_proxy=proxy if elsewhere else None,
+                settled=not elsewhere,
+            )
+        if used != proxy:
+            _LOGGER.warning(
+                "Asked %s to forget %s, but the connection went through %s", proxy, address, used
+            )
+            return PairOutcome(
+                error="other_proxy_forgot",
+                placeholders={"source": name, "other": _scanner_name(self.hass, used)},
+                stale_proxy=proxy,
+            )
+        _LOGGER.info("%s forgot its pairing with %s, as asked", proxy, address)
+        try:
+            outcome = await self._async_connect_and_read(address)
+        except Exception:
+            # Caught here, not in the caller, so that the user is still told the key is gone.
+            _LOGGER.exception("Unexpected error while pairing with %s", address)
+            outcome = PairOutcome(error="unknown")
+        outcome.settled = True
+        if outcome.error is not None:
+            outcome.placeholders["forgotten"] = FORGOTTEN_NOTE.format(proxy=name)
+            if outcome.error == "not_in_pairing_mode" and outcome.stale_proxy == proxy:
+                outcome.stale_proxy = None  # nothing left to forget: the window had closed
+        return outcome
 
     async def _async_connect_and_read(self, address: str) -> PairOutcome:
         """Connect (which pairs), then read the state, identity, outlets and presets.
@@ -405,9 +580,20 @@ class MiraConfigFlow(ConfigFlow, domain=DOMAIN):
             return PairOutcome(
                 error="not_in_pairing_mode" if err.refused else "not_encrypted",
                 placeholders={"source": source()},
+                stale_proxy=_proxy_source(self.hass, transport.source) if err.refused else None,
             )
         except (MiraError, TimeoutError) as err:
             _LOGGER.debug("Pairing connection failed via %s: %s", source(), err)
+            if (
+                isinstance(err, MiraConnectionError)
+                and err.error_code == ENCRYPTION_FAILED
+                and (proxy := _proxy_source(self.hass, transport.source)) is not None
+            ):
+                return PairOutcome(
+                    error="old_key",
+                    placeholders={"source": _scanner_name(self.hass, proxy)},
+                    stale_proxy=proxy,
+                )
             return PairOutcome(
                 error="cannot_connect",
                 placeholders={"source": source(), "reason": f"{type(err).__name__}: {err}"},

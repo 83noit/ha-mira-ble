@@ -94,7 +94,8 @@ rules:
     comment: >-
       The bond is the authentication. Only outright refusals through the adapter that holds
       it start the flow (three in a row, or one at setup), and the flow tries the existing
-      bond before removing anything.
+      bond before removing anything. A proxy's bond is removed only when the user picks that
+      after a failure and confirms it.
   test-coverage: done
 
   # Gold

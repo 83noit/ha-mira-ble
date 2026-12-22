@@ -17,7 +17,23 @@
       },
       "pair_failed": {
         "title": "Pairing with {name} failed",
-        "description": "Put the valve in pairing mode again, then select **Submit** to retry."
+        "description": "{forgotten}Put the valve in pairing mode again, then select **Submit** to retry.",
+        "data": {
+          "forget_proxy": "Make {proxy} forget its old pairing with the valve, then pair again"
+        },
+        "data_description": {
+          "forget_proxy": "Choose this if the valve was reset or replaced, or if pairing keeps failing although the valve really is in pairing mode. The proxy may be holding on to an old key. Nothing is removed yet: the next screen explains what happens first."
+        }
+      },
+      "forget_proxy": {
+        "title": "Make {proxy} forget {name}",
+        "description": "This removes the pairing {proxy} has stored for this valve, then pairs again. Other devices paired with that proxy aren't touched. If the old pairing still worked after all, it's gone too, and only pairing mode gets you a new one.\n\n1. Close the Mira app on phones nearby.\n2. Switch off every other proxy or adapter in the list below. Home Assistant picks which one to use, so {proxy} has to be the only one.\n3. Put the valve in pairing mode **again**, even if you just did: it only lasts about 30 seconds.\n4. Select **Submit** straight away.\n\nIn range and able to connect: {connectable}",
+        "data": {
+          "forget_proxy": "Make {proxy} forget its old pairing with the valve"
+        },
+        "data_description": {
+          "forget_proxy": "Changed your mind? Untick this and select **Submit**: nothing is removed, and pairing is simply tried again."
+        }
       },
       "reauth_confirm": {
         "title": "Pair with {name} again",
@@ -33,11 +49,18 @@
     },
     "error": {
       "no_connectable_adapter": "No Bluetooth adapter or proxy that can make connections is hearing the valve. An ESPHome proxy needs `active: true`.",
-      "not_in_pairing_mode": "The valve refused to pair (through {source}). It was probably not in pairing mode, or the pairing window had closed. If it is in pairing mode and this keeps happening through an ESPHome proxy, the proxy may still hold an old key from before the valve was reset: see Known issues in the documentation.",
+      "not_in_pairing_mode": "The valve refused to pair (through {source}). It was probably not in pairing mode, or the pairing window had closed.",
       "cannot_connect": "Could not connect to the valve through {source}: {reason}. Check that the Mira app is closed and the valve is powered.",
       "no_longer_in_range": "The valve is not being heard by any Bluetooth adapter or proxy. Check that it is powered.",
       "unknown": "Unexpected error. The Home Assistant log has the details.",
-      "not_encrypted": "The link to the valve came up but could not be encrypted (through {source}). The proxy may need a restart, or it holds no pairing with the valve: put the valve in pairing mode and try again."
+      "not_encrypted": "The link to the valve came up but could not be encrypted (through {source}). The proxy may need a restart, or it holds no pairing with the valve: put the valve in pairing mode and try again.",
+      "old_key": "{source} has a key for this valve, but couldn't encrypt the connection with it. If the valve was reset or replaced, that key is out of date. If not, the connection may just have dropped: try again first.",
+      "proxy_out_of_range": "{source} can't connect to the valve right now, so it wasn't asked to forget anything. Check that the proxy is on and near the valve.",
+      "forget_failed": "{source} didn't confirm that it forgot the old pairing ({reason}), so assume it still has it. Pairing wasn't tried.",
+      "forget_unsupported": "{source} can't forget a pairing on request, so nothing was removed. On an ESPHome proxy, updating ESPHome should fix that.",
+      "other_proxy_forgot": "The connection went through {other}, not {source}. So {other} has forgotten its pairing with the valve, if it had one, and {source} still has its old one. Switch {other} off, or move it away from the valve, and try again. To use {other} instead, switch {source} off and pair again.",
+      "other_adapters_in_range": "Nothing has been removed. More than one adapter can connect to the valve, and the wrong one could end up forgetting its pairing. Switch the others off, wait a moment, then try again.",
+      "forget_failed_elsewhere": "The connection went through {other}, not {source}, and then failed ({reason}). {source} still has its old pairing. {other} may have lost its own, if it had one. Switch {other} off and try again."
     },
     "abort": {
       "already_configured": "This valve is already set up.",
