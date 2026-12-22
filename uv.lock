@@ -515,16 +515,16 @@ wheels = [
 
 [[package]]
 name = "ble-bond"
-version = "1.2.0"
+version = "1.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bleak" },
     { name = "bleak-retry-connector" },
     { name = "dbus-fast", marker = "sys_platform == 'linux'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f1/2b/df3948e6f867d00b3c4ac268138404a14a460c814663221851c1f31d5d39/ble_bond-1.2.0.tar.gz", hash = "sha256:007bab19488bc8a4736d37b40f022772edf979b7d7122915fc46b6c6fc7cdda4", size = 28084, upload-time = "2026-12-19T11:02:36.926Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/8d/a899b83e87905822ded18be723800179e7f3842c91fc8fa698e0a776e0f8/ble_bond-1.3.0.tar.gz", hash = "sha256:201e2f28c9366fe1596b4739442dd639fbd06089ba2c3f01e9f9d71312cc8831", size = 29823, upload-time = "2026-12-22T16:59:28.294Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/e8/fd9bffa7ebd9afa5a3885f914c0becd44eb3ed880830371525d567906ad9/ble_bond-1.2.0-py3-none-any.whl", hash = "sha256:87f6578bbe580d370ebcacc70479600212f9fd0fe4dfc904b880b7e773da59c4", size = 22456, upload-time = "2026-12-19T11:02:35.813Z" },
+    { url = "https://files.pythonhosted.org/packages/64/14/6cbfe8627eea233c6e73d6af51809b96e4103b75ef7e3917e274dd443cff/ble_bond-1.3.0-py3-none-any.whl", hash = "sha256:1b91d136b07315186515f1e96c14d8cee9544cd7e67b51a49c19ec733672521b", size = 23477, upload-time = "2026-12-22T16:59:27.309Z" },
 ]
 
 [[package]]
@@ -1211,13 +1211,13 @@ dev = [
 [package.metadata.requires-dev]
 dev = [
     { name = "aiousbwatcher" },
-    { name = "ble-bond", specifier = ">=1.2,<2" },
+    { name = "ble-bond", specifier = ">=1.3,<2" },
     { name = "bluetooth-adapters" },
     { name = "bluetooth-auto-recovery" },
     { name = "bluetooth-data-tools" },
     { name = "dbus-fast" },
     { name = "habluetooth" },
-    { name = "mira-ble", specifier = "==0.1.1" },
+    { name = "mira-ble", specifier = "==0.1.2" },
     { name = "mypy", specifier = ">=1.19" },
     { name = "pytest-cov", specifier = ">=7" },
     { name = "pytest-homeassistant", extras = ["bluetooth"], specifier = ">=2026.11.1" },
@@ -1750,15 +1750,15 @@ wheels = [
 
 [[package]]
 name = "mira-ble"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ble-bond" },
     { name = "bleak" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/bb/cf457cd1015b243dc17780256505124b71328f0ce0cb8452e9672e4afe80/mira_ble-0.1.1.tar.gz", hash = "sha256:b51ec968318e3d1bf753d6da020bfd4a36d83b0f61c00fc8fd55c05df5b9c255", size = 66107, upload-time = "2026-11-16T12:28:23.631Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/68/116c15e7de13b338f9efda8d8d82dcee893da6dcf72a7a9cd7d123f7d610/mira_ble-0.1.2.tar.gz", hash = "sha256:68a10297b6526aed4707f89a1cffdc82c1a69c23ac73be24c57472029c4421c5", size = 69138, upload-time = "2026-12-22T18:19:53.107Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7b/64/5dd2a0cea7d34884853bc7f6a902abe3951570d7a60823819263cfbfabf6/mira_ble-0.1.1-py3-none-any.whl", hash = "sha256:0f8d2ac763260d0c8a4ce20d01fde00e6aa1fc64fce351b99e5f041586004915", size = 46290, upload-time = "2026-11-16T12:28:22.251Z" },
+    { url = "https://files.pythonhosted.org/packages/5d/4a/525af0d251823801f8ebd13c384469555a6e35a1e6ffcc008ea4a9ed87cc/mira_ble-0.1.2-py3-none-any.whl", hash = "sha256:949cedf74c2f978b53f8a1e0dcc0bc402e333defe2e36cd8ef253a463c8e7d58", size = 47652, upload-time = "2026-12-22T18:19:51.895Z" },
 ]
 
 [[package]]
