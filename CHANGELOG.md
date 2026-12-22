@@ -7,6 +7,8 @@ release may change entities or behaviour.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-22
+
 ### Added
 
 - If the valve was reset or replaced, an ESPHome proxy can be left holding an old key, and
