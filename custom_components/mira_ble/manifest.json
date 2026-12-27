@@ -15,10 +15,12 @@
       "connectable": true
     }
   ],
+  "categories": ["water"],
   "codeowners": [
     "@83noit"
   ],
   "config_flow": true,
+  "connectivity": ["bluetooth"],
   "dependencies": [
     "bluetooth_adapters"
   ],

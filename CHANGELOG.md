@@ -7,6 +7,11 @@ release may change entities or behaviour.
 
 ## [Unreleased]
 
+### Added
+
+- The integration now tells Home Assistant and HACS its category (water) and that it connects over
+  Bluetooth.
+
 ## [0.1.5] - 2026-12-22
 
 ### Added
