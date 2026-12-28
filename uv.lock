@@ -1191,38 +1191,26 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "aiousbwatcher" },
     { name = "ble-bond" },
-    { name = "bluetooth-adapters" },
-    { name = "bluetooth-auto-recovery" },
-    { name = "bluetooth-data-tools" },
     { name = "dbus-fast" },
-    { name = "habluetooth" },
     { name = "mira-ble" },
     { name = "mypy" },
     { name = "pytest-cov" },
     { name = "pytest-homeassistant", extra = ["bluetooth"] },
     { name = "ruff" },
-    { name = "serialx" },
 ]
 
 [package.metadata]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aiousbwatcher" },
     { name = "ble-bond", specifier = ">=1.3,<2" },
-    { name = "bluetooth-adapters" },
-    { name = "bluetooth-auto-recovery" },
-    { name = "bluetooth-data-tools" },
     { name = "dbus-fast" },
-    { name = "habluetooth" },
     { name = "mira-ble", specifier = "==0.1.2" },
     { name = "mypy", specifier = ">=1.19" },
     { name = "pytest-cov", specifier = ">=7" },
     { name = "pytest-homeassistant", extras = ["bluetooth"], specifier = ">=2026.11.1" },
     { name = "ruff", specifier = ">=0.14" },
-    { name = "serialx" },
 ]
 
 [[package]]

@@ -14,9 +14,10 @@ dev = [
     "mira-ble==0.1.2",
     "ble-bond>=1.3,<2",
     "pytest-cov>=7",
-    # Requirements of the core bluetooth/usb components the tests load
-    "aiousbwatcher", "serialx", "bluetooth-adapters", "bluetooth-auto-recovery",
-    "bluetooth-data-tools", "dbus-fast", "habluetooth",
+    # The core bluetooth/usb components the tests load also need this one. The others come from
+    # the [bluetooth] extra above, which pins them exactly: listed here, Dependabot would try
+    # to bump them on its own and fail.
+    "dbus-fast",
     "ruff>=0.14",
     "mypy>=1.19",
 ]
